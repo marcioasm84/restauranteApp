@@ -100,10 +100,19 @@ Cada dispositivo pode abrir um perfil diferente e tudo fica sincronizado em temp
 
 ## Stack
 
-- **Frontend**: React + TypeScript + Vite, Tailwind CSS v4, React Router, Zustand (sincronizado com o backend via WebSocket). Build estático servido por Nginx no container. Tema único, escuro, inspirado em pizzaria (verde-manjericão + vermelho-tomate).
+- **Frontend**: React + TypeScript + Vite, Tailwind CSS v4, React Router, Zustand (sincronizado com o backend via WebSocket). Build estático servido por Nginx no container. Tema único, escuro, sem variante clara — ver [Identidade visual](#identidade-visual).
 - **Backend**: Node.js + Express + WebSocket (`ws`), em `server/`. Login com **JWT** assinado (sem estado em memória — funciona igual com uma ou várias instâncias do backend rodando).
 - **Banco de dados**: **PostgreSQL** via **Prisma** (schema em `server/prisma/schema.prisma`, migrations em `server/prisma/migrations/`).
 - **Tempo real entre instâncias**: **Redis Pub/Sub** — toda mudança de estado é publicada num canal Redis; cada instância do backend se inscreve nesse canal e retransmite para os WebSockets conectados nela. Com um só container isso é transparente; com várias instâncias (ex.: várias tasks do ECS na AWS), é o que garante que uma mudança feita numa instância chegue aos clientes conectados em outra.
+
+## Identidade visual
+
+Tema único, escuro (sem variante clara), inspirado no letreiro de neon do bar/lounge "Diferente D+" (logo em `public/diferente_dmais_logo.jpeg`) — não numa pizzaria.
+
+- **Paleta** (definida em `src/index.css`): fundo quase preto `#130c07`, superfícies `#1f150c`/`#2b1d10`, texto creme `#f8ecd9`. Verde-manjericão `#34b46f` é a cor de ação principal (botões, status positivos); vermelho-coral `#f2645d` destaca alertas e estados de atenção (ex. mesa aguardando conta).
+- **Tipografia**: [Fraunces](https://fonts.google.com/specimen/Fraunces) (serifada) para títulos, [Public Sans](https://fonts.google.com/specimen/Public+Sans) para o texto corrido e [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) para preços e números de pedido.
+- **Ícones**: [lucide-react](https://lucide.dev/) em todo o app (categorias do cardápio, ações do garçom/cozinha, painel admin).
+- **Padrões de tela**: cardápio em grid de cards com foto (`CustomerApp`), carrinho/pagamento/conta/avaliação como *bottom sheets* animados, mapa de mesas com cartões coloridos por status (`TableMap`) e painel da cozinha em colunas kanban Recebido → Em preparo → Pronto (`KitchenBoard`).
 
 ## Como funciona a sincronização
 
