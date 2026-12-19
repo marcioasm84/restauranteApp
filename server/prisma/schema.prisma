@@ -172,6 +172,10 @@ model Bill {
   paymentMethod      PaymentMethod
   splitCount         Int
   perPerson          Float
+  // Gorjeta de 10% sobre o total da conta (já com desconto): `tipAmount` é o
+  // valor sugerido, sempre gravado; `tipPaid` diz se o cliente de fato pagou.
+  tipAmount          Float         @default(0)
+  tipPaid            Boolean       @default(false)
   customerPhone      String?
   pointsEarned       Int
   pointsRedeemed     Int

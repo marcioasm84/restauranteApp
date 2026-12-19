@@ -34,6 +34,7 @@ export default function PaymentModal({
   const [splitCount, setSplitCount] = useState(1)
   const [phone, setPhone] = useState('')
   const [redeemPoints, setRedeemPoints] = useState(false)
+  const [tipPaid, setTipPaid] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
   const subtotal = useMemo(
@@ -55,7 +56,9 @@ export default function PaymentModal({
 
   const discount = redeemPoints && hasPoints ? Math.min(loyaltyLookup!.points * 0.1, subtotal) : 0
   const total = Math.max(0, subtotal - discount)
-  const perPerson = total / splitCount
+  const tip = Math.round(total * 0.1 * 100) / 100
+  const payable = total + (tipPaid ? tip : 0)
+  const perPerson = payable / splitCount
 
   useEffect(() => {
     if (submitting && lastBill && lastBill.tableId === tableId) {
@@ -70,6 +73,7 @@ export default function PaymentModal({
       tableId,
       paymentMethod: method,
       splitCount,
+      tipPaid,
       customerPhone: normalizedPhone || undefined,
       redeemPoints,
     })
@@ -176,6 +180,36 @@ export default function PaymentModal({
               </p>
             )}
           </div>
+
+          <div className="mt-5">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+              Gorjeta (10%)
+            </h3>
+            <p className="mt-1 text-[13px] text-ink-soft">
+              Valor sugerido: <span className="font-mono font-semibold text-ink">{formatBRL(tip)}</span>
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cliente pagou a gorjeta?">
+              {[
+                { value: true, label: 'Cliente pagou' },
+                { value: false, label: 'Não pagou' },
+              ].map(({ value, label }) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={tipPaid === value}
+                  onClick={() => setTipPaid(value)}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-[13px] font-semibold transition ${
+                    tipPaid === value
+                      ? 'border-accent bg-accent text-white'
+                      : 'border-border text-ink-soft hover:text-ink'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex-none border-t border-border px-5 py-4 md:px-7">
@@ -189,9 +223,13 @@ export default function PaymentModal({
               <span className="font-mono">-{formatBRL(discount)}</span>
             </div>
           )}
+          <div className="mb-1 flex justify-between text-[13px] text-ink-soft">
+            <span>Gorjeta 10% {tipPaid ? '' : '(não paga)'}</span>
+            <span className="font-mono">{tipPaid ? formatBRL(tip) : '—'}</span>
+          </div>
           <div className="mb-3 flex justify-between text-base font-semibold text-ink">
             <span>Total</span>
-            <span className="font-mono text-copper">{formatBRL(total)}</span>
+            <span className="font-mono text-copper">{formatBRL(payable)}</span>
           </div>
           {lastError && <p className="mb-2 text-[12.5px] text-danger">{lastError}</p>}
           <button
@@ -199,7 +237,7 @@ export default function PaymentModal({
             disabled={submitting}
             className="min-h-12 w-full rounded-full bg-accent text-center font-semibold text-white transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'Processando…' : `Pagar ${formatBRL(total)}`}
+            {submitting ? 'Processando…' : `Pagar ${formatBRL(payable)}`}
           </button>
         </div>
       </div>

@@ -85,6 +85,9 @@ export interface Bill {
   paymentMethod: PaymentMethod
   splitCount: number
   perPerson: number
+  /** Gorjeta de 10% sobre `total` (sempre calculada); `tipPaid` diz se o cliente pagou. */
+  tipAmount: number
+  tipPaid: boolean
   customerPhone?: string
   pointsEarned: number
   pointsRedeemed: number
@@ -125,13 +128,21 @@ export interface AnalyticsSummary {
   dailyRevenue: { date: string; revenue: number; bills: number }[]
   byCategory: { category: string; quantity: number; revenue: number }[]
   byPaymentMethod: { method: PaymentMethod; count: number; revenue: number }[]
-  byStaff: { staffId: string | null; staffName: string; bills: number; revenue: number }[]
+  byStaff: {
+    staffId: string | null
+    staffName: string
+    bills: number
+    revenue: number
+    tipsPaid: number
+    tipsUnpaid: number
+  }[]
 }
 
 // Messages the client can send to the server over the WebSocket connection.
 export type ClientMessage =
   | { type: 'placeOrder'; tableId: string; lines: CartLine[]; token?: string }
   | { type: 'setOrderStatus'; orderId: string; status: OrderStatus }
+  | { type: 'cancelOrder'; orderId: string; token?: string }
   | { type: 'callWaiter'; tableId: string }
   | { type: 'acknowledgeCall'; tableId: string }
   | { type: 'requestBill'; tableId: string }
@@ -144,6 +155,7 @@ export type ClientMessage =
       tableId: string
       paymentMethod: PaymentMethod
       splitCount: number
+      tipPaid?: boolean
       customerPhone?: string
       redeemPoints?: boolean
       token?: string

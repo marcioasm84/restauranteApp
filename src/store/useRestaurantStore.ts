@@ -11,6 +11,7 @@ interface RestaurantStoreState {
   connected: boolean
   placeOrder: (tableId: string, lines: CartLine[]) => void
   setOrderStatus: (orderId: string, status: OrderStatus) => void
+  cancelOrder: (orderId: string) => void
   callWaiter: (tableId: string) => void
   acknowledgeCall: (tableId: string) => void
   requestBill: (tableId: string) => void
@@ -36,6 +37,8 @@ export const useRestaurantStore = create<RestaurantStoreState>((set) => {
     placeOrder: (tableId, lines) =>
       socket.send({ type: 'placeOrder', tableId, lines, token: getToken() ?? undefined }),
     setOrderStatus: (orderId, status) => socket.send({ type: 'setOrderStatus', orderId, status }),
+    cancelOrder: (orderId) =>
+      socket.send({ type: 'cancelOrder', orderId, token: getToken() ?? undefined }),
     callWaiter: (tableId) => socket.send({ type: 'callWaiter', tableId }),
     acknowledgeCall: (tableId) => socket.send({ type: 'acknowledgeCall', tableId }),
     requestBill: (tableId) => socket.send({ type: 'requestBill', tableId }),

@@ -302,9 +302,19 @@ export default function AdminAnalytics() {
                 {data.byStaff.map((s) => (
                   <li key={s.staffId ?? 'none'} className="flex items-center justify-between py-2.5 text-[13px]">
                     <span className="text-ink">{s.staffName}</span>
-                    <span className="flex items-center gap-2">
+                    <span className="flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                       <span className="font-mono text-[12px] text-ink-soft">{s.bills} contas</span>
                       <span className="font-mono font-semibold text-copper">{formatBRL(s.revenue)}</span>
+                      <span className="font-mono text-[12px] text-ink-soft">
+                        Gorjeta paga{' '}
+                        <span className="font-semibold text-accent">{formatBRL(s.tipsPaid)}</span>
+                        {s.tipsUnpaid > 0 && (
+                          <>
+                            {' '}· não paga{' '}
+                            <span className="font-semibold text-danger">{formatBRL(s.tipsUnpaid)}</span>
+                          </>
+                        )}
+                      </span>
                     </span>
                   </li>
                 ))}

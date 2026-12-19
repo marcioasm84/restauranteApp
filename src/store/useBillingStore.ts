@@ -13,6 +13,7 @@ interface BillingStoreState {
     tableId: string
     paymentMethod: PaymentMethod
     splitCount: number
+    tipPaid: boolean
     customerPhone?: string
     redeemPoints?: boolean
   }) => void

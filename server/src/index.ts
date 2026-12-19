@@ -35,6 +35,7 @@ import {
   placeOrder,
   requestBill,
   setOrderStatus,
+  cancelOrder,
 } from './store.ts'
 import type { ClientMessage, ServerMessage } from './types.ts'
 
@@ -480,6 +481,14 @@ wss.on('connection', async (ws: TenantSocket, req) => {
           await setOrderStatus(tenantId, msg.orderId, msg.status)
           await broadcastState(tenantId)
           break
+        case 'cancelOrder':
+          if (!hasRole(msg.token, tenantId, ['garcom'])) {
+            send(ws, { type: 'error', message: 'Somente o garçom pode cancelar pedidos' })
+            return
+          }
+          await cancelOrder(tenantId, msg.orderId)
+          await broadcastState(tenantId)
+          break
         case 'callWaiter':
           await callWaiter(tenantId, msg.tableId)
           await broadcastState(tenantId)
@@ -549,6 +558,7 @@ wss.on('connection', async (ws: TenantSocket, req) => {
             orders: tableOrders,
             paymentMethod: msg.paymentMethod,
             splitCount: msg.splitCount,
+            tipPaid: !!msg.tipPaid,
             customerPhone: msg.customerPhone,
             staff: staff ? { id: staff.id, name: staff.name } : undefined,
             loyaltyDiscount: settlement.discount,

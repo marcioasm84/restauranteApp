@@ -156,6 +156,24 @@ export async function setOrderStatus(tenantId: string, orderId: string, status: 
   })
 }
 
+// Só dá pra cancelar enquanto a cozinha não começou (status "recebido").
+// O pedido é removido de vez — não entra na conta nem nos relatórios.
+export async function cancelOrder(tenantId: string, orderId: string) {
+  const order = await prisma.order.findFirst({ where: { id: orderId, tenantId } })
+  if (!order) throw new Error('Pedido não encontrado')
+  if (order.status !== 'recebido') {
+    throw new Error('A cozinha já iniciou este pedido — não é possível cancelar')
+  }
+  await prisma.order.delete({ where: { id: orderId } })
+  const remaining = await prisma.order.count({ where: { tenantId, tableId: order.tableId } })
+  if (remaining === 0) {
+    await prisma.restaurantTable.updateMany({
+      where: { id: order.tableId, tenantId, status: 'ocupada', requestingBill: false },
+      data: { status: 'livre' },
+    })
+  }
+}
+
 export async function callWaiter(tenantId: string, tableId: string) {
   await prisma.restaurantTable.updateMany({
     where: { id: tableId, tenantId },

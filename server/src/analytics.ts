@@ -96,16 +96,23 @@ export async function getAnalyticsSummary(
   }
   const byPaymentMethod = [...paymentTotals.entries()].map(([method, v]) => ({ method, ...v }))
 
-  const staffTotals = new Map<string, { staffName: string; bills: number; revenue: number }>()
+  const staffTotals = new Map<
+    string,
+    { staffName: string; bills: number; revenue: number; tipsPaid: number; tipsUnpaid: number }
+  >()
   for (const bill of bills) {
     const key = bill.staffId ?? '__none__'
     const entry = staffTotals.get(key) ?? {
       staffName: bill.staffName ?? 'Sem garçom identificado',
       bills: 0,
       revenue: 0,
+      tipsPaid: 0,
+      tipsUnpaid: 0,
     }
     entry.bills += 1
     entry.revenue += bill.total
+    if (bill.tipPaid) entry.tipsPaid += bill.tipAmount
+    else entry.tipsUnpaid += bill.tipAmount
     staffTotals.set(key, entry)
   }
   const byStaff = [...staffTotals.entries()]
@@ -160,8 +167,15 @@ export async function buildAnalyticsCsv(tenantId: string, from: number, to: numb
   csv += '\r\n'
 
   csv += csvRow(['Por garçom'])
-  csv += csvRow(['Garçom', 'Contas fechadas', 'Faturamento'])
-  for (const s of summary.byStaff) csv += csvRow([s.staffName, s.bills, s.revenue.toFixed(2)])
+  csv += csvRow(['Garçom', 'Contas fechadas', 'Faturamento', 'Gorjeta paga', 'Gorjeta não paga'])
+  for (const s of summary.byStaff)
+    csv += csvRow([
+      s.staffName,
+      s.bills,
+      s.revenue.toFixed(2),
+      s.tipsPaid.toFixed(2),
+      s.tipsUnpaid.toFixed(2),
+    ])
 
   return csv
 }

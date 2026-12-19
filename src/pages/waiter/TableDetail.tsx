@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Bell, Check, Plus, Receipt } from 'lucide-react'
+import { ArrowLeft, Bell, Check, Plus, Receipt, XCircle } from 'lucide-react'
 import { useRestaurantStore } from '../../store/useRestaurantStore'
 import { useMenuStore } from '../../store/useMenuStore'
 import { useBillingStore } from '../../store/useBillingStore'
+import { useToastStore } from '../../store/useToastStore'
 import { formatBRL, orderStatusLabel } from '../../lib/format'
 import type { Bill, CartLine, MenuItem } from '../../types'
 import CategorySidebar from '../../components/CategorySidebar'
@@ -24,6 +25,7 @@ export default function TableDetail() {
   const placeOrder = useRestaurantStore((s) => s.placeOrder)
   const acknowledgeCall = useRestaurantStore((s) => s.acknowledgeCall)
   const closeTable = useRestaurantStore((s) => s.closeTable)
+  const cancelOrder = useRestaurantStore((s) => s.cancelOrder)
   const connected = useRestaurantStore((s) => s.connected)
 
   const menuItems = useMenuStore((s) => s.items)
@@ -31,6 +33,9 @@ export default function TableDetail() {
 
   const resetBilling = useBillingStore((s) => s.reset)
   const loyaltyPointsAfterPayment = useBillingStore((s) => s.loyaltyPointsAfterPayment)
+  const lastError = useBillingStore((s) => s.lastError)
+  const clearError = useBillingStore((s) => s.clearError)
+  const pushToast = useToastStore((s) => s.push)
 
   const [showMenu, setShowMenu] = useState(false)
   const [category, setCategory] = useState<string>(categories[0] ?? '')
@@ -39,6 +44,15 @@ export default function TableDetail() {
   const [cart, setCart] = useState<CartLine[]>([])
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [paidBill, setPaidBill] = useState<Bill | null>(null)
+
+  // Surface server errors (e.g. a cancel refused because the kitchen already
+  // started the order) — while the payment modal is open it shows its own.
+  useEffect(() => {
+    if (lastError && !paymentOpen) {
+      pushToast(lastError)
+      clearError()
+    }
+  }, [lastError, paymentOpen, pushToast, clearError])
 
   useEffect(() => {
     if (categories.length > 0 && !categories.includes(category)) {
@@ -63,6 +77,12 @@ export default function TableDetail() {
     setCart([])
     setCartOpen(false)
     setShowMenu(false)
+  }
+
+  const handleCancelOrder = (orderId: string) => {
+    if (window.confirm(`Cancelar o pedido ${orderId}? Esta ação não pode ser desfeita.`)) {
+      cancelOrder(orderId)
+    }
   }
 
   const handleCloseTable = () => {
@@ -158,6 +178,14 @@ export default function TableDetail() {
                   </li>
                 ))}
               </ul>
+              {order.status === 'recebido' && (
+                <button
+                  onClick={() => handleCancelOrder(order.id)}
+                  className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-danger py-2 text-[12.5px] font-semibold text-danger transition hover:bg-danger hover:text-white"
+                >
+                  <XCircle size={14} /> Cancelar pedido
+                </button>
+              )}
             </div>
           ))}
         </div>

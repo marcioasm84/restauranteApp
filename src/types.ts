@@ -79,6 +79,9 @@ export interface Bill {
   paymentMethod: PaymentMethod
   splitCount: number
   perPerson: number
+  /** Gorjeta de 10% sobre `total`; `tipPaid` diz se o cliente pagou. */
+  tipAmount: number
+  tipPaid: boolean
   customerPhone?: string
   pointsEarned: number
   pointsRedeemed: number
@@ -140,7 +143,14 @@ export interface AnalyticsSummary {
   dailyRevenue: { date: string; revenue: number; bills: number }[]
   byCategory: { category: string; quantity: number; revenue: number }[]
   byPaymentMethod: { method: PaymentMethod; count: number; revenue: number }[]
-  byStaff: { staffId: string | null; staffName: string; bills: number; revenue: number }[]
+  byStaff: {
+    staffId: string | null
+    staffName: string
+    bills: number
+    revenue: number
+    tipsPaid: number
+    tipsUnpaid: number
+  }[]
 }
 
 export interface StaffMember {

@@ -13,6 +13,7 @@ type MenuItemInput = Omit<MenuItem, 'id'>
 export type ClientMessage =
   | { type: 'placeOrder'; tableId: string; lines: CartLine[]; token?: string }
   | { type: 'setOrderStatus'; orderId: string; status: OrderStatus }
+  | { type: 'cancelOrder'; orderId: string; token?: string }
   | { type: 'callWaiter'; tableId: string }
   | { type: 'acknowledgeCall'; tableId: string }
   | { type: 'requestBill'; tableId: string }
@@ -25,6 +26,7 @@ export type ClientMessage =
       tableId: string
       paymentMethod: PaymentMethod
       splitCount: number
+      tipPaid?: boolean
       customerPhone?: string
       redeemPoints?: boolean
       token?: string

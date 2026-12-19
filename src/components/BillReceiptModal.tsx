@@ -55,9 +55,15 @@ export default function BillReceiptModal({
                 <span className="font-mono">-{formatBRL(bill.loyaltyDiscount)}</span>
               </div>
             )}
+            <div className="flex justify-between text-ink-soft">
+              <span>Gorjeta 10% {bill.tipPaid ? '' : '(não paga)'}</span>
+              <span className="font-mono">{bill.tipPaid ? formatBRL(bill.tipAmount) : '—'}</span>
+            </div>
             <div className="flex justify-between text-base font-semibold text-ink">
               <span>Total pago</span>
-              <span className="font-mono text-copper">{formatBRL(bill.total)}</span>
+              <span className="font-mono text-copper">
+                {formatBRL(bill.total + (bill.tipPaid ? bill.tipAmount : 0))}
+              </span>
             </div>
             {bill.splitCount > 1 && (
               <div className="flex justify-between text-ink-soft">

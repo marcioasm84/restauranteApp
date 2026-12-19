@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "bills" ADD COLUMN     "tipAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
+ADD COLUMN     "tipPaid" BOOLEAN NOT NULL DEFAULT false;

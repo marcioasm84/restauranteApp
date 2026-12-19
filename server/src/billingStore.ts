@@ -1,6 +1,8 @@
 import { prisma } from './db.ts'
 import type { Bill, BillLine, Order, PaymentMethod } from './types.ts'
 
+export const TIP_RATE = 0.1
+
 function toBill(row: {
   id: string
   tableId: string
@@ -11,6 +13,8 @@ function toBill(row: {
   paymentMethod: string
   splitCount: number
   perPerson: number
+  tipAmount: number
+  tipPaid: boolean
   customerPhone: string | null
   pointsEarned: number
   pointsRedeemed: number
@@ -31,6 +35,8 @@ function toBill(row: {
     paymentMethod: row.paymentMethod as PaymentMethod,
     splitCount: row.splitCount,
     perPerson: row.perPerson,
+    tipAmount: row.tipAmount,
+    tipPaid: row.tipPaid,
     customerPhone: row.customerPhone ?? undefined,
     pointsEarned: row.pointsEarned,
     pointsRedeemed: row.pointsRedeemed,
@@ -49,6 +55,7 @@ export async function createBill(
     orders: Order[]
     paymentMethod: PaymentMethod
     splitCount: number
+    tipPaid: boolean
     customerPhone?: string
     loyaltyDiscount: number
     pointsEarned: number
@@ -62,6 +69,9 @@ export async function createBill(
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0)
   const total = Math.max(0, subtotal - input.loyaltyDiscount)
   const splitCount = Math.max(1, input.splitCount)
+  const tipAmount = Math.round(total * TIP_RATE * 100) / 100
+  // Quanto cada pessoa efetivamente paga: consumo + gorjeta, se o cliente a pagou.
+  const payable = total + (input.tipPaid ? tipAmount : 0)
 
   const prepMinutesSamples = input.orders.flatMap((o) => {
     const received = o.statusHistory?.find((e) => e.status === 'recebido')?.at
@@ -81,7 +91,9 @@ export async function createBill(
       total,
       paymentMethod: input.paymentMethod,
       splitCount,
-      perPerson: total / splitCount,
+      perPerson: payable / splitCount,
+      tipAmount,
+      tipPaid: input.tipPaid,
       customerPhone: input.customerPhone,
       pointsEarned: input.pointsEarned,
       pointsRedeemed: input.pointsRedeemed,
