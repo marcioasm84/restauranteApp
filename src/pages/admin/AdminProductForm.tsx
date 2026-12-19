@@ -127,8 +127,9 @@ export default function AdminProductForm() {
                 </span>
                 <input
                   type="number"
-                  min="0"
-                  step="0.5"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   required

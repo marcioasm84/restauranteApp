@@ -44,7 +44,12 @@ export async function getMenuItem(tenantId: string, id: string): Promise<MenuIte
   return row ? toDomain(row) : undefined
 }
 
+function assertValidPrice(price: number) {
+  if (!Number.isFinite(price) || price <= 0) throw new Error('O preço deve ser maior que zero')
+}
+
 export async function createMenuItem(tenantId: string, input: MenuItemInput): Promise<MenuItem> {
+  assertValidPrice(input.price)
   const row = await prisma.menuItem.create({
     data: {
       tenantId,
@@ -67,6 +72,7 @@ export async function updateMenuItem(
   id: string,
   patch: Partial<MenuItemInput>,
 ): Promise<MenuItem | null> {
+  if (patch.price !== undefined) assertValidPrice(patch.price)
   const existing = await prisma.menuItem.findFirst({ where: { id, tenantId } })
   if (!existing) return null
   const row = await prisma.menuItem.update({
