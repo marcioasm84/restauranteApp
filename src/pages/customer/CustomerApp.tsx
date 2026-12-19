@@ -108,9 +108,11 @@ export default function CustomerApp() {
     )
   }
 
-  const handleChangeTable = () => {
+  // Drops the device's link to this table and goes back to the start screen
+  // (no table). Re-linking needs a waiter to unlock a table again.
+  const handleLeaveTable = () => {
     clearUnlockedTableId()
-    navigate('/liberar-mesa')
+    navigate('/', { replace: true })
   }
 
   const handleAddLine = (line: CartLine) => setCart((prev) => [...prev, line])
@@ -147,10 +149,10 @@ export default function CustomerApp() {
               Mesa {table.number}
             </h1>
             <button
-              onClick={handleChangeTable}
+              onClick={handleLeaveTable}
               className="flex items-center gap-1 text-[12px] font-semibold text-ink-soft hover:text-ink"
             >
-              <Lock size={12} /> Trocar mesa
+              <Lock size={12} /> Sair da mesa
             </button>
           </div>
           <QuickActions
@@ -272,6 +274,8 @@ export default function CustomerApp() {
             setCheckoutStep('none')
             setPaidBill(null)
             setTab('menu')
+            // Bill paid: the table is done for this customer, so release it.
+            handleLeaveTable()
           }}
         />
       )}

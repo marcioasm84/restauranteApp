@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, ChefHat, ClipboardList, Lock, Settings, UtensilsCrossed } from 'lucide-react'
 import { useRestaurantStore } from '../store/useRestaurantStore'
-import { getUnlockedTableId } from '../lib/tableSession'
+import { clearUnlockedTableId, getUnlockedTableId } from '../lib/tableSession'
 import DishImage from '../components/DishImage'
 import Logo from '../components/Logo'
 
@@ -10,7 +11,7 @@ const HERO_IMAGE =
 
 export default function RoleSelect() {
   const tables = useRestaurantStore((s) => s.tables)
-  const unlockedTableId = getUnlockedTableId()
+  const [unlockedTableId, setUnlockedTableId] = useState(() => getUnlockedTableId())
   const unlockedTable = unlockedTableId ? tables.find((t) => t.id === unlockedTableId) : null
 
   return (
@@ -61,6 +62,16 @@ export default function RoleSelect() {
                 >
                   <Lock size={12} /> Trocar mesa
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearUnlockedTableId()
+                    setUnlockedTableId(null)
+                  }}
+                  className="mt-2 flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink"
+                >
+                  Sair da mesa
+                </button>
               </>
             ) : (
               <>
