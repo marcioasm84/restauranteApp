@@ -16,6 +16,8 @@ export interface MenuItem {
   image: string
   badges: Badge[]
   customization?: MenuItemCustomization
+  /** false = item que não passa pela cozinha (bebida, sobremesa pronta). Ausente = true. */
+  needsKitchen?: boolean
 }
 
 export interface CartLine {
@@ -48,6 +50,8 @@ export interface Order {
   statusHistory: StatusEvent[]
   staffId?: string
   staffName?: string
+  /** false = só itens sem cozinha (bebida etc.): nasce "pronto", garçom marca como entregue. */
+  needsKitchen: boolean
 }
 
 export type TableStatus = 'livre' | 'ocupada' | 'aguardando_pedido' | 'aguardando_conta'

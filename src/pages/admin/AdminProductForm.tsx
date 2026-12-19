@@ -26,6 +26,7 @@ export default function AdminProductForm() {
   const [price, setPrice] = useState(existing ? String(existing.price) : '')
   const [category, setCategory] = useState(existing?.category ?? categories[0] ?? '')
   const [image, setImage] = useState(existing?.image ?? '')
+  const [needsKitchen, setNeedsKitchen] = useState(existing?.needsKitchen ?? true)
   const [badges, setBadges] = useState<Badge[]>(existing?.badges ?? [])
   const [pontoCarne, setPontoCarne] = useState(
     existing?.customization?.pontoCarne?.join(', ') ?? '',
@@ -63,6 +64,7 @@ export default function AdminProductForm() {
       image: image.trim(),
       badges,
       customization,
+      needsKitchen,
     }
 
     if (isEditing && id) {
@@ -191,6 +193,24 @@ export default function AdminProductForm() {
             ))}
           </div>
         </div>
+
+        <label className="flex items-start gap-3 rounded-xl border border-border bg-surface px-3.5 py-3">
+          <input
+            type="checkbox"
+            checked={!needsKitchen}
+            onChange={(e) => setNeedsKitchen(!e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-accent"
+          />
+          <span>
+            <span className="block text-[13.5px] font-semibold text-ink">
+              Não passa pela cozinha
+            </span>
+            <span className="block text-[12px] text-ink-soft">
+              Para bebidas e sobremesas prontas: o item não entra na fila da cozinha e o garçom
+              só marca como entregue.
+            </span>
+          </span>
+        </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label>

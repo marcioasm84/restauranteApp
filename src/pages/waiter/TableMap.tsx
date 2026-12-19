@@ -70,6 +70,10 @@ export default function TableMap() {
             key={table.id}
             table={table}
             orderCount={orders.filter((o) => o.tableId === table.id).length}
+            pendingDelivery={
+              orders.filter((o) => o.tableId === table.id && !o.needsKitchen && o.status === 'pronto')
+                .length
+            }
             onClick={() => navigate(`/garcom/${table.id}`)}
           />
         ))}

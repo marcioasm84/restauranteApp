@@ -26,6 +26,7 @@ export default function TableDetail() {
   const acknowledgeCall = useRestaurantStore((s) => s.acknowledgeCall)
   const closeTable = useRestaurantStore((s) => s.closeTable)
   const cancelOrder = useRestaurantStore((s) => s.cancelOrder)
+  const setOrderStatus = useRestaurantStore((s) => s.setOrderStatus)
   const connected = useRestaurantStore((s) => s.connected)
 
   const menuItems = useMenuStore((s) => s.items)
@@ -158,13 +159,14 @@ export default function TableDetail() {
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[11px] font-semibold text-ink-soft">
                   {order.id}
+                  {!order.needsKitchen && <span className="ml-2 font-sans text-copper">sem cozinha</span>}
                 </span>
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                   {orderStatusLabel[order.status]}
                 </span>
               </div>
               <div className="mt-3">
-                <StatusTimeline status={order.status} />
+                <StatusTimeline status={order.status} skipKitchen={!order.needsKitchen} />
               </div>
               <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-2.5">
                 {order.lines.map((line) => (
@@ -178,7 +180,15 @@ export default function TableDetail() {
                   </li>
                 ))}
               </ul>
-              {order.status === 'recebido' && (
+              {!order.needsKitchen && order.status === 'pronto' && (
+                <button
+                  onClick={() => setOrderStatus(order.id, 'entregue')}
+                  className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-accent py-2 text-[12.5px] font-semibold text-white hover:bg-accent/90"
+                >
+                  <Check size={14} /> Marcar como entregue
+                </button>
+              )}
+              {(order.needsKitchen ? order.status === 'recebido' : order.status !== 'entregue') && (
                 <button
                   onClick={() => handleCancelOrder(order.id)}
                   className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-danger py-2 text-[12.5px] font-semibold text-danger transition hover:bg-danger hover:text-white"

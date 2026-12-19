@@ -111,7 +111,7 @@ export default function KitchenBoard() {
       <div className="grid flex-1 gap-4 md:grid-cols-3 md:gap-5">
         {COLUMNS.map((col) => {
           const columnOrders = orders
-            .filter((o) => o.status === col.status)
+            .filter((o) => o.needsKitchen && o.status === col.status)
             .sort((a, b) => a.createdAt - b.createdAt)
           return (
             <div key={col.status} className="flex flex-col gap-3">

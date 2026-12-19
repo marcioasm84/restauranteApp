@@ -70,7 +70,7 @@ export default function OrderStatusList({
             </div>
 
             <div className="mt-5">
-              <StatusTimeline status={order.status} />
+              <StatusTimeline status={order.status} skipKitchen={!order.needsKitchen} />
             </div>
 
             <ul className="mt-5 flex flex-col divide-y divide-border border-t border-border">

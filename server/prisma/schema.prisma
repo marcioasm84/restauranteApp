@@ -120,6 +120,9 @@ model MenuItem {
   badges      String[]
   pontoCarne  String[]
   removiveis  String[]
+  // false = item que não passa pela cozinha (bebida, sobremesa pronta): o
+  // garçom entrega direto. Ver store.placeOrder.
+  needsKitchen Boolean @default(true)
   createdAt   DateTime @default(now())
 
   @@map("menu_items")
@@ -141,6 +144,9 @@ model Order {
   // staff member who's later renamed or removed doesn't change old reports.
   staffId       String?
   staffName     String?
+  // false = pedido só com itens sem cozinha: nasce "pronto" e o garçom marca
+  // como entregue; não aparece no painel da cozinha.
+  needsKitchen  Boolean         @default(true)
 
   @@map("orders")
 }

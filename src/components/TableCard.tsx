@@ -18,10 +18,13 @@ const STATUS_LABEL: Record<RestaurantTable['status'], string> = {
 export default function TableCard({
   table,
   orderCount,
+  pendingDelivery = 0,
   onClick,
 }: {
   table: RestaurantTable
   orderCount: number
+  /** Pedidos sem cozinha (bebida etc.) prontos esperando o garçom entregar. */
+  pendingDelivery?: number
   onClick: () => void
 }) {
   const needsAttention = table.callingWaiter || table.requestingBill
@@ -42,6 +45,11 @@ export default function TableCard({
       <span className="text-[11.5px] font-semibold uppercase tracking-wide">
         {STATUS_LABEL[table.status]}
       </span>
+      {pendingDelivery > 0 && (
+        <span className="rounded-full bg-copper px-2 py-0.5 text-[10.5px] font-semibold text-white">
+          {pendingDelivery} p/ entregar
+        </span>
+      )}
       {orderCount > 0 && (
         <span className="font-mono text-[11px] text-ink-soft">
           {orderCount} {orderCount === 1 ? 'pedido' : 'pedidos'}

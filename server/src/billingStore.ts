@@ -74,6 +74,7 @@ export async function createBill(
   const payable = total + (input.tipPaid ? tipAmount : 0)
 
   const prepMinutesSamples = input.orders.flatMap((o) => {
+    if (!o.needsKitchen) return []
     const received = o.statusHistory?.find((e) => e.status === 'recebido')?.at
     const ready = o.statusHistory?.find((e) => e.status === 'pronto')?.at
     if (!received || !ready || ready <= received) return []

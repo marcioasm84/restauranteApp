@@ -102,6 +102,11 @@ export default function AdminProductList() {
                 <span className="flex-none rounded-full bg-surface-alt px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-soft">
                   {item.category}
                 </span>
+                {item.needsKitchen === false && (
+                  <span className="flex-none rounded-full bg-copper-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-copper">
+                    Sem cozinha
+                  </span>
+                )}
               </div>
               <p className="truncate text-[12.5px] text-ink-soft">{item.description}</p>
             </div>

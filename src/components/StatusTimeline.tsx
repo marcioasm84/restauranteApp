@@ -2,15 +2,25 @@ import { Check } from 'lucide-react'
 import { orderStatusLabel, orderStatusOrder } from '../lib/format'
 import type { OrderStatus } from '../types'
 
-export default function StatusTimeline({ status }: { status: OrderStatus }) {
-  const currentIndex = orderStatusOrder.indexOf(status)
+// `skipKitchen`: pedido sem cozinha (bebida etc.) — só "Pronto" → "Entregue".
+export default function StatusTimeline({
+  status,
+  skipKitchen = false,
+}: {
+  status: OrderStatus
+  skipKitchen?: boolean
+}) {
+  const steps: readonly OrderStatus[] = skipKitchen
+    ? orderStatusOrder.filter((s) => s !== 'recebido' && s !== 'preparando')
+    : orderStatusOrder
+  const currentIndex = steps.indexOf(status)
 
   return (
     <div className="flex items-center">
-      {orderStatusOrder.map((step, i) => {
+      {steps.map((step, i) => {
         const done = i < currentIndex
         const active = i === currentIndex
-        const isLast = i === orderStatusOrder.length - 1
+        const isLast = i === steps.length - 1
         return (
           <div key={step} className={`flex items-center ${isLast ? '' : 'flex-1'}`}>
             <div className="flex flex-col items-center gap-1.5">

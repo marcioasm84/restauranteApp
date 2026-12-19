@@ -11,6 +11,7 @@ function toDomain(row: {
   badges: string[]
   pontoCarne: string[]
   removiveis: string[]
+  needsKitchen: boolean
 }): MenuItem {
   const hasCustomization = row.pontoCarne.length > 0 || row.removiveis.length > 0
   return {
@@ -21,6 +22,7 @@ function toDomain(row: {
     category: row.category,
     image: row.image,
     badges: row.badges as MenuItem['badges'],
+    needsKitchen: row.needsKitchen,
     ...(hasCustomization
       ? {
           customization: {
@@ -54,6 +56,7 @@ export async function createMenuItem(tenantId: string, input: MenuItemInput): Pr
       badges: input.badges,
       pontoCarne: input.customization?.pontoCarne ?? [],
       removiveis: input.customization?.removiveis ?? [],
+      needsKitchen: input.needsKitchen ?? true,
     },
   })
   return toDomain(row)
@@ -75,6 +78,7 @@ export async function updateMenuItem(
       ...(patch.category !== undefined ? { category: patch.category } : {}),
       ...(patch.image !== undefined ? { image: patch.image } : {}),
       ...(patch.badges !== undefined ? { badges: patch.badges } : {}),
+      ...(patch.needsKitchen !== undefined ? { needsKitchen: patch.needsKitchen } : {}),
       ...(patch.customization !== undefined
         ? {
             pontoCarne: patch.customization?.pontoCarne ?? [],

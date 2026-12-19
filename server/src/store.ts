@@ -34,6 +34,7 @@ function toOrder(row: {
   statusHistory: unknown
   staffId: string | null
   staffName: string | null
+  needsKitchen: boolean
   lines: {
     id: string
     menuItemId: string
@@ -53,6 +54,7 @@ function toOrder(row: {
     statusHistory: (row.statusHistory as StatusEvent[]) ?? [],
     staffId: row.staffId ?? undefined,
     staffName: row.staffName ?? undefined,
+    needsKitchen: row.needsKitchen,
     lines: row.lines.map((l) => ({
       lineId: l.id,
       menuItemId: l.menuItemId,
@@ -107,40 +109,61 @@ export async function placeOrder(
     lines.map(async (line) => {
       const priced = await getMenuItem(tenantId, line.menuItemId)
       return {
-        menuItemId: line.menuItemId,
-        name: priced?.name ?? line.menuItemId,
-        unitPrice: priced?.price ?? 0,
-        quantity: line.quantity,
-        pontoCarne: line.pontoCarne,
-        removidos: line.removidos,
-        observacao: line.observacao,
+        needsKitchen: priced?.needsKitchen ?? true,
+        data: {
+          menuItemId: line.menuItemId,
+          name: priced?.name ?? line.menuItemId,
+          unitPrice: priced?.price ?? 0,
+          quantity: line.quantity,
+          pontoCarne: line.pontoCarne,
+          removidos: line.removidos,
+          observacao: line.observacao,
+        },
       }
     }),
   )
 
-  const now = new Date()
-  const id = await nextOrderCode()
+  // Itens que passam pela cozinha e itens que o garçom entrega direto viram
+  // pedidos separados: o primeiro segue o fluxo recebido → preparando →
+  // pronto; o segundo já nasce "pronto" e fica só esperando a entrega.
+  const kitchenLines = pricedLines.filter((l) => l.needsKitchen).map((l) => l.data)
+  const directLines = pricedLines.filter((l) => !l.needsKitchen).map((l) => l.data)
 
-  const created = await prisma.order.create({
-    data: {
-      id,
-      tenantId,
-      tableId,
-      status: 'recebido',
-      createdAt: now,
-      statusHistory: [{ status: 'recebido', at: now.getTime() }],
-      staffId: staff?.id,
-      staffName: staff?.name,
-      lines: { create: pricedLines },
-    },
-    include: { lines: true },
-  })
+  const now = new Date()
+  const created: Order[] = []
+  for (const [needsKitchen, group] of [
+    [true, kitchenLines],
+    [false, directLines],
+  ] as const) {
+    if (group.length === 0) continue
+    const row = await prisma.order.create({
+      data: {
+        id: await nextOrderCode(),
+        tenantId,
+        tableId,
+        status: needsKitchen ? 'recebido' : 'pronto',
+        needsKitchen,
+        createdAt: now,
+        statusHistory: needsKitchen
+          ? [{ status: 'recebido', at: now.getTime() }]
+          : [
+              { status: 'recebido', at: now.getTime() },
+              { status: 'pronto', at: now.getTime() },
+            ],
+        staffId: staff?.id,
+        staffName: staff?.name,
+        lines: { create: group },
+      },
+      include: { lines: true },
+    })
+    created.push(toOrder(row))
+  }
 
   if (table.status === 'livre') {
     await prisma.restaurantTable.update({ where: { id: tableId }, data: { status: 'ocupada' } })
   }
 
-  return toOrder(created)
+  return created[0] ?? null
 }
 
 export async function setOrderStatus(tenantId: string, orderId: string, status: OrderStatus) {
@@ -161,8 +184,16 @@ export async function setOrderStatus(tenantId: string, orderId: string, status: 
 export async function cancelOrder(tenantId: string, orderId: string) {
   const order = await prisma.order.findFirst({ where: { id: orderId, tenantId } })
   if (!order) throw new Error('Pedido não encontrado')
-  if (order.status !== 'recebido') {
-    throw new Error('A cozinha já iniciou este pedido — não é possível cancelar')
+  // Pedido de cozinha: só enquanto "recebido". Pedido sem cozinha: até ser entregue.
+  const cancellable = order.needsKitchen
+    ? order.status === 'recebido'
+    : order.status !== 'entregue'
+  if (!cancellable) {
+    throw new Error(
+      order.needsKitchen
+        ? 'A cozinha já iniciou este pedido — não é possível cancelar'
+        : 'Este pedido já foi entregue — não é possível cancelar',
+    )
   }
   await prisma.order.delete({ where: { id: orderId } })
   const remaining = await prisma.order.count({ where: { tenantId, tableId: order.tableId } })
