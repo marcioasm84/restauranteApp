@@ -83,6 +83,17 @@ export async function fetchBills(token: string, range: AnalyticsRange): Promise<
   return parseOrThrow(res, 'Não foi possível carregar os pedidos.')
 }
 
+export async function deleteBillRequest(token: string, id: string): Promise<void> {
+  const res = await fetch(`${apiBase()}/api/bills/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.message ?? 'Não foi possível excluir o pedido.')
+  }
+}
+
 // Baixa o CSV do período como arquivo — sem biblioteca extra: busca o blob
 // e aciona um <a download> temporário, o mesmo truque usado por qualquer
 // app web comum (nada a ver com a sandbox de artifacts).

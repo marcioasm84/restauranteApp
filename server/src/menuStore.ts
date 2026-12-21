@@ -96,6 +96,18 @@ export async function updateMenuItem(
   return toDomain(row)
 }
 
+export async function setNeedsKitchenMany(
+  tenantId: string,
+  ids: string[],
+  needsKitchen: boolean,
+): Promise<number> {
+  const result = await prisma.menuItem.updateMany({
+    where: { tenantId, id: { in: ids } },
+    data: { needsKitchen },
+  })
+  return result.count
+}
+
 export async function deleteMenuItem(tenantId: string, id: string): Promise<boolean> {
   const existing = await prisma.menuItem.findFirst({ where: { id, tenantId } })
   if (!existing) return false

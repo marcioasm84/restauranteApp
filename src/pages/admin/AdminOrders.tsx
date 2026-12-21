@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import Logo from '../../components/Logo'
 import AdminNav from '../../components/AdminNav'
-import { fetchBills } from '../../lib/api'
+import { deleteBillRequest, fetchBills } from '../../lib/api'
 import { getToken } from '../../lib/auth'
 import { formatBRL } from '../../lib/format'
 import {
@@ -40,6 +40,8 @@ export default function AdminOrders() {
   const [staffFilter, setStaffFilter] = useState('')
   const [methodFilter, setMethodFilter] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const range = useMemo(
     () => rangeForPeriod(period, customFrom, customTo),
@@ -83,6 +85,21 @@ export default function AdminOrders() {
       ),
     [bills, tableFilter, staffFilter, methodFilter],
   )
+  const handleDelete = async (id: string) => {
+    setDeleting(true)
+    setError(null)
+    try {
+      await deleteBillRequest(token, id)
+      setBills((prev) => (prev ? prev.filter((b) => b.id !== id) : prev))
+      setExpanded(null)
+      setConfirmId(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível excluir o pedido.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const filteredTotal = filtered.reduce((sum, b) => sum + b.total, 0)
   const hasFilters = !!(tableFilter || staffFilter || methodFilter)
 
@@ -262,6 +279,38 @@ export default function AdminOrders() {
                             </div>
                           )}
                         </div>
+                        {confirmId === bill.id ? (
+                          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-danger bg-danger/10 p-3">
+                            <p className="text-[12.5px] font-medium text-danger">
+                              Excluir o pedido da Mesa {bill.tableNumber} ({formatBRL(bill.total)})?
+                              Ele sai dos relatórios e não pode ser recuperado. Pontos de fidelidade já
+                              creditados não são estornados.
+                            </p>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleDelete(bill.id)}
+                                disabled={deleting}
+                                className="min-h-10 rounded-full bg-danger px-4 text-[12.5px] font-semibold text-white disabled:opacity-60"
+                              >
+                                {deleting ? 'Excluindo…' : 'Sim, excluir'}
+                              </button>
+                              <button
+                                onClick={() => setConfirmId(null)}
+                                disabled={deleting}
+                                className="min-h-10 rounded-full border border-border px-4 text-[12.5px] font-semibold text-ink-soft hover:text-ink"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmId(bill.id)}
+                            className="mt-3 flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 text-[12.5px] font-semibold text-ink-soft hover:border-danger hover:text-danger"
+                          >
+                            <Trash2 size={14} /> Excluir pedido
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

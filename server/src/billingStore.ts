@@ -114,6 +114,17 @@ export async function getBill(tenantId: string, id: string): Promise<Bill | unde
   return row ? toBill(row) : undefined
 }
 
+export async function deleteBill(tenantId: string, id: string): Promise<boolean> {
+  const existing = await prisma.bill.findFirst({ where: { id, tenantId } })
+  if (!existing) return false
+  // Review.billId não tem cascade — apaga as avaliações primeiro.
+  await prisma.$transaction([
+    prisma.review.deleteMany({ where: { billId: id, tenantId } }),
+    prisma.bill.delete({ where: { id } }),
+  ])
+  return true
+}
+
 export async function getAllBills(tenantId: string): Promise<Bill[]> {
   const rows = await prisma.bill.findMany({
     where: { tenantId },

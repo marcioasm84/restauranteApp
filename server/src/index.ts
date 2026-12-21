@@ -4,10 +4,16 @@ import cors from 'cors'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { getStaffIdentity, hasRole, isSuperAdmin, login, superAdminLogin } from './auth.ts'
 import { buildAnalyticsCsv, getAnalyticsSummary } from './analytics.ts'
-import { createBill, getBill, getBillsInRange } from './billingStore.ts'
+import { createBill, deleteBill, getBill, getBillsInRange } from './billingStore.ts'
 import { getAccount, settleBill } from './loyaltyStore.ts'
 import { addReview } from './reviewStore.ts'
-import { createMenuItem, deleteMenuItem, getMenu, updateMenuItem } from './menuStore.ts'
+import {
+  createMenuItem,
+  deleteMenuItem,
+  getMenu,
+  setNeedsKitchenMany,
+  updateMenuItem,
+} from './menuStore.ts'
 import { onBroadcast, publishBroadcast } from './redis.ts'
 import {
   createStaffMember,
@@ -122,6 +128,23 @@ app.get('/api/bills', tenantMiddleware, async (req, res) => {
   const { from, to } = parseRange(req)
   const bills = await getBillsInRange(req.tenant!.id, from, to)
   res.json(bills.reverse())
+})
+
+// Exclui uma conta fechada (e os itens dela; avaliações ligadas a ela vão
+// junto). Pontos de fidelidade já creditados NÃO são estornados.
+app.delete('/api/bills/:id', tenantMiddleware, async (req, res) => {
+  const auth = req.header('authorization') ?? ''
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : undefined
+  if (!hasRole(token, req.tenant!.id, ['admin'])) {
+    res.status(401).json({ message: 'Não autorizado' })
+    return
+  }
+  const removed = await deleteBill(req.tenant!.id, String(req.params.id))
+  if (!removed) {
+    res.status(404).json({ message: 'Pedido não encontrado' })
+    return
+  }
+  res.status(204).end()
 })
 
 app.get('/api/analytics/export', tenantMiddleware, async (req, res) => {
@@ -542,6 +565,15 @@ wss.on('connection', async (ws: TenantSocket, req) => {
             return
           }
           await deleteMenuItem(tenantId, msg.id)
+          await broadcastMenu(tenantId)
+          break
+        case 'setNeedsKitchenMany':
+          if (!hasRole(msg.token, tenantId, ['admin'])) {
+            send(ws, { type: 'error', message: 'Não autorizado' })
+            return
+          }
+          if (!Array.isArray(msg.ids) || msg.ids.length === 0) return
+          await setNeedsKitchenMany(tenantId, msg.ids.map(String), !!msg.needsKitchen)
           await broadcastMenu(tenantId)
           break
         case 'payBill': {

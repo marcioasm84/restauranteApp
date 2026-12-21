@@ -17,6 +17,7 @@ interface MenuStoreState {
   createMenuItem: (item: MenuItemInput) => void
   updateMenuItem: (id: string, item: Partial<MenuItemInput>) => void
   deleteMenuItem: (id: string) => void
+  setNeedsKitchenMany: (ids: string[], needsKitchen: boolean) => void
   clearError: () => void
 }
 
@@ -43,6 +44,8 @@ export const useMenuStore = create<MenuStoreState>((set) => {
     updateMenuItem: (id, item) =>
       socket.send({ type: 'updateMenuItem', token: getToken() ?? '', id, item }),
     deleteMenuItem: (id) => socket.send({ type: 'deleteMenuItem', token: getToken() ?? '', id }),
+    setNeedsKitchenMany: (ids, needsKitchen) =>
+      socket.send({ type: 'setNeedsKitchenMany', token: getToken() ?? '', ids, needsKitchen }),
     clearError: () => set({ lastError: null }),
   }
 })

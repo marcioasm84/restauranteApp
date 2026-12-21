@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChefHat, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
 import Logo from '../../components/Logo'
 import AdminNav from '../../components/AdminNav'
 import DishImage from '../../components/DishImage'
@@ -10,6 +10,8 @@ import { formatBRL } from '../../lib/format'
 export default function AdminProductList() {
   const items = useMenuStore((s) => s.items)
   const deleteMenuItem = useMenuStore((s) => s.deleteMenuItem)
+  const setNeedsKitchenMany = useMenuStore((s) => s.setNeedsKitchenMany)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const handleDelete = (id: string) => {
@@ -36,6 +38,33 @@ export default function AdminProductList() {
         (kitchenFilter === 'direct' ? i.needsKitchen === false : i.needsKitchen !== false),
     )
     .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
+
+  const visibleIds = sorted.map((i) => i.id)
+  const selectedVisible = visibleIds.filter((id) => selected.has(id))
+  const allVisibleSelected = visibleIds.length > 0 && selectedVisible.length === visibleIds.length
+
+  const toggleOne = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const toggleAllVisible = () =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      for (const id of visibleIds) {
+        if (allVisibleSelected) next.delete(id)
+        else next.add(id)
+      }
+      return next
+    })
+
+  const applyKitchen = (needsKitchen: boolean) => {
+    setNeedsKitchenMany(selectedVisible, needsKitchen)
+    setSelected(new Set())
+  }
 
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col px-5 py-6 md:px-8 md:py-8">
@@ -113,6 +142,41 @@ export default function AdminProductList() {
         )}
       </div>
 
+      {sorted.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface-alt px-4 py-2.5">
+          <label className="flex items-center gap-2 text-[12.5px] font-semibold text-ink">
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              onChange={toggleAllVisible}
+              className="h-4 w-4 accent-accent"
+            />
+            {allVisibleSelected ? 'Desmarcar todos' : 'Selecionar todos'}
+          </label>
+          {selectedVisible.length > 0 && (
+            <>
+              <span className="text-[12.5px] text-ink-soft">
+                {selectedVisible.length} {selectedVisible.length === 1 ? 'selecionado' : 'selecionados'}
+              </span>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <button
+                  onClick={() => applyKitchen(true)}
+                  className="flex min-h-9 items-center gap-1.5 rounded-full border border-accent px-3.5 text-[12.5px] font-semibold text-accent hover:bg-accent hover:text-white"
+                >
+                  <ChefHat size={14} /> Passa pela cozinha
+                </button>
+                <button
+                  onClick={() => applyKitchen(false)}
+                  className="flex min-h-9 items-center gap-1.5 rounded-full border border-copper px-3.5 text-[12.5px] font-semibold text-copper hover:bg-copper hover:text-white"
+                >
+                  <UtensilsCrossed size={14} /> Sem cozinha
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5">
         {sorted.map((item) => (
           <div
@@ -120,6 +184,13 @@ export default function AdminProductList() {
             className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:flex-row sm:items-center sm:gap-3.5"
           >
             <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={selected.has(item.id)}
+                onChange={() => toggleOne(item.id)}
+                aria-label={`Selecionar ${item.name}`}
+                className="h-4 w-4 flex-none accent-accent"
+              />
               <div className="h-14 w-14 flex-none overflow-hidden rounded-xl">
                 <DishImage src={item.image} alt={item.name} className="h-full w-full" />
               </div>

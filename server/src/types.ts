@@ -154,6 +154,7 @@ export type ClientMessage =
   | { type: 'createMenuItem'; token: string; item: MenuItemInput }
   | { type: 'updateMenuItem'; token: string; id: string; item: Partial<MenuItemInput> }
   | { type: 'deleteMenuItem'; token: string; id: string }
+  | { type: 'setNeedsKitchenMany'; token: string; ids: string[]; needsKitchen: boolean }
   | {
       type: 'payBill'
       tableId: string
