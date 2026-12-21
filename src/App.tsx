@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage'
 import AdminProductList from './pages/admin/AdminProductList'
 import AdminProductForm from './pages/admin/AdminProductForm'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
+import AdminOrders from './pages/admin/AdminOrders'
 import AdminStaff from './pages/admin/AdminStaff'
 import SuperAdminLogin from './pages/superadmin/SuperAdminLogin'
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard'
@@ -75,7 +76,23 @@ export default function App() {
                   path="/admin"
                   element={
                     <RequireAuth roles={['admin']}>
+                      <AdminAnalytics />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/admin/cardapio"
+                  element={
+                    <RequireAuth roles={['admin']}>
                       <AdminProductList />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/admin/pedidos"
+                  element={
+                    <RequireAuth roles={['admin']}>
+                      <AdminOrders />
                     </RequireAuth>
                   }
                 />
@@ -95,14 +112,7 @@ export default function App() {
                     </RequireAuth>
                   }
                 />
-                <Route
-                  path="/admin/analytics"
-                  element={
-                    <RequireAuth roles={['admin']}>
-                      <AdminAnalytics />
-                    </RequireAuth>
-                  }
-                />
+                <Route path="/admin/analytics" element={<Navigate to="/admin" replace />} />
                 <Route
                   path="/admin/equipe"
                   element={

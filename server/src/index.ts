@@ -4,7 +4,7 @@ import cors from 'cors'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { getStaffIdentity, hasRole, isSuperAdmin, login, superAdminLogin } from './auth.ts'
 import { buildAnalyticsCsv, getAnalyticsSummary } from './analytics.ts'
-import { createBill, getBill } from './billingStore.ts'
+import { createBill, getBill, getBillsInRange } from './billingStore.ts'
 import { getAccount, settleBill } from './loyaltyStore.ts'
 import { addReview } from './reviewStore.ts'
 import { createMenuItem, deleteMenuItem, getMenu, updateMenuItem } from './menuStore.ts'
@@ -107,6 +107,21 @@ app.get('/api/analytics', tenantMiddleware, async (req, res) => {
   }
   const { from, to } = parseRange(req)
   res.json(await getAnalyticsSummary(req.tenant!.id, from, to))
+})
+
+// Pedidos já fechados (contas pagas) do período, mais recentes primeiro —
+// alimenta a tela "Pedidos" da administração. Os pedidos em si são apagados
+// quando a conta é paga; a conta guarda itens, mesa, garçom e pagamento.
+app.get('/api/bills', tenantMiddleware, async (req, res) => {
+  const auth = req.header('authorization') ?? ''
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : undefined
+  if (!hasRole(token, req.tenant!.id, ['admin'])) {
+    res.status(401).json({ message: 'Não autorizado' })
+    return
+  }
+  const { from, to } = parseRange(req)
+  const bills = await getBillsInRange(req.tenant!.id, from, to)
+  res.json(bills.reverse())
 })
 
 app.get('/api/analytics/export', tenantMiddleware, async (req, res) => {

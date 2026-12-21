@@ -19,7 +19,7 @@ export default function AdminProductForm() {
   const updateMenuItem = useMenuStore((s) => s.updateMenuItem)
 
   const existing = useMemo(() => items.find((i) => i.id === id), [items, id])
-  if (isEditing && !existing) return <Navigate to="/admin" replace />
+  if (isEditing && !existing) return <Navigate to="/admin/cardapio" replace />
 
   const [name, setName] = useState(existing?.name ?? '')
   const [description, setDescription] = useState(existing?.description ?? '')
@@ -72,14 +72,14 @@ export default function AdminProductForm() {
     } else {
       createMenuItem(item)
     }
-    navigate('/admin')
+    navigate('/admin/cardapio')
   }
 
   return (
     <div className="mx-auto flex min-h-full max-w-3xl flex-col px-5 py-6 md:px-8 md:py-8">
       <header className="mb-6 flex items-center gap-3">
         <Link
-          to="/admin"
+          to="/admin/cardapio"
           className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-border text-ink-soft hover:text-ink"
           aria-label="Voltar para a lista de produtos"
         >
@@ -245,7 +245,7 @@ export default function AdminProductForm() {
 
         <div className="flex justify-end gap-3 border-t border-border pt-5">
           <Link
-            to="/admin"
+            to="/admin/cardapio"
             className="flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold text-ink-soft hover:text-ink"
           >
             Cancelar

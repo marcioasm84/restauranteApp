@@ -1,5 +1,6 @@
 import type {
   AnalyticsSummary,
+  Bill,
   PublicTenant,
   Role,
   StaffMember,
@@ -73,6 +74,13 @@ export async function fetchAnalytics(token: string, range: AnalyticsRange): Prom
     throw new Error('Não foi possível carregar os relatórios.')
   }
   return res.json()
+}
+
+export async function fetchBills(token: string, range: AnalyticsRange): Promise<Bill[]> {
+  const res = await fetch(`${apiBase()}/api/bills?from=${range.from}&to=${range.to}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return parseOrThrow(res, 'Não foi possível carregar os pedidos.')
 }
 
 // Baixa o CSV do período como arquivo — sem biblioteca extra: busca o blob

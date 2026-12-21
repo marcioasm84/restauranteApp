@@ -128,7 +128,7 @@ export default function RoleSelect() {
             to="/login"
             className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink"
           >
-            <Settings size={13} /> Administração do cardápio
+            <Settings size={13} /> Administração
           </Link>
         </div>
       </div>

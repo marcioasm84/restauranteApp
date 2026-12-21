@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { BarChart3, Key, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
+import { Key, Pencil, Plus, Trash2 } from 'lucide-react'
 import Logo from '../../components/Logo'
+import AdminNav from '../../components/AdminNav'
 import {
   createStaffRequest,
   deleteStaffRequest,
@@ -9,7 +9,7 @@ import {
   resetStaffMemberPasswordRequest,
   updateStaffRequest,
 } from '../../lib/api'
-import { clearToken, getToken } from '../../lib/auth'
+import { getToken } from '../../lib/auth'
 import type { Role, StaffMember } from '../../types'
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -23,7 +23,6 @@ const inputClass =
 const labelClass = 'mb-1.5 block text-[12px] font-semibold uppercase tracking-wide text-ink-soft'
 
 export default function AdminStaff() {
-  const navigate = useNavigate()
   const token = getToken() ?? ''
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [loading, setLoading] = useState(true)
@@ -61,11 +60,6 @@ export default function AdminStaff() {
     const id = setTimeout(() => setMessage(null), 4000)
     return () => clearTimeout(id)
   }, [message])
-
-  const handleLogout = () => {
-    clearToken()
-    navigate('/login', { replace: true })
-  }
 
   const resetForm = () => {
     setUsername('')
@@ -152,6 +146,7 @@ export default function AdminStaff() {
 
   return (
     <div className="mx-auto flex min-h-full max-w-4xl flex-col px-5 py-6 md:px-8 md:py-8">
+      <AdminNav active="equipe" />
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <Logo size="sm" to={null} />
@@ -161,29 +156,11 @@ export default function AdminStaff() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <UtensilsCrossed size={15} /> Cardápio
-          </Link>
-          <Link
-            to="/admin/analytics"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <BarChart3 size={15} /> Relatórios
-          </Link>
           <button
             onClick={() => setShowForm((v) => !v)}
             className="flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-white hover:bg-accent/90"
           >
             <Plus size={16} /> Nova conta
-          </button>
-          <button
-            onClick={handleLogout}
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            Sair
           </button>
         </div>
       </header>

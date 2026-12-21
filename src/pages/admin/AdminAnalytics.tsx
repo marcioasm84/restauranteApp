@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import AdminNav from '../../components/AdminNav'
+import { PERIOD_KEYS, PERIOD_LABEL, rangeForPeriod, toDateInputValue, type PeriodKey } from '../../lib/period'
 import {
   Clock,
   Download,
@@ -7,8 +8,6 @@ import {
   Star,
   TrendingDown,
   TrendingUp,
-  Users,
-  UtensilsCrossed,
   Wallet,
 } from 'lucide-react'
 import Logo from '../../components/Logo'
@@ -17,50 +16,6 @@ import { exportAnalyticsCsv, fetchAnalytics } from '../../lib/api'
 import { getToken } from '../../lib/auth'
 import { formatBRL } from '../../lib/format'
 import type { AnalyticsSummary } from '../../types'
-
-type PeriodKey = 'today' | '7d' | '30d' | 'month' | 'custom'
-
-const PERIOD_LABEL: Record<PeriodKey, string> = {
-  today: 'Hoje',
-  '7d': '7 dias',
-  '30d': '30 dias',
-  month: 'Este mês',
-  custom: 'Personalizado',
-}
-
-function toDateInputValue(ts: number): string {
-  return new Date(ts).toISOString().slice(0, 10)
-}
-
-function rangeForPeriod(
-  key: PeriodKey,
-  customFrom: string,
-  customTo: string,
-): { from: number; to: number } {
-  const now = new Date()
-  const startOfToday = new Date(now)
-  startOfToday.setHours(0, 0, 0, 0)
-
-  if (key === 'today') return { from: startOfToday.getTime(), to: now.getTime() }
-  if (key === '7d') {
-    const from = new Date(startOfToday)
-    from.setDate(from.getDate() - 6)
-    return { from: from.getTime(), to: now.getTime() }
-  }
-  if (key === '30d') {
-    const from = new Date(startOfToday)
-    from.setDate(from.getDate() - 29)
-    return { from: from.getTime(), to: now.getTime() }
-  }
-  if (key === 'month') {
-    const from = new Date(now.getFullYear(), now.getMonth(), 1)
-    return { from: from.getTime(), to: now.getTime() }
-  }
-  // custom
-  const from = customFrom ? new Date(`${customFrom}T00:00:00`).getTime() : startOfToday.getTime()
-  const to = customTo ? new Date(`${customTo}T23:59:59`).getTime() : now.getTime()
-  return { from, to }
-}
 
 function StatTile({
   icon: Icon,
@@ -142,29 +97,18 @@ export default function AdminAnalytics() {
 
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col px-5 py-6 md:px-8 md:py-8">
+      <AdminNav active="dashboard" />
       <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <Logo size="sm" to={null} />
           <h1 className="mt-1.5 font-display text-xl font-semibold text-ink md:text-2xl">
-            Relatórios
+            Dashboard
           </h1>
           <p className="mt-0.5 text-[12.5px] text-ink-soft">
             {PERIOD_LABEL[period]} · {toDateInputValue(range.from)} a {toDateInputValue(range.to)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/equipe"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <Users size={15} /> Equipe
-          </Link>
-          <Link
-            to="/admin"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <UtensilsCrossed size={15} /> Ver cardápio
-          </Link>
           <button
             onClick={handleExport}
             disabled={exporting || !data}
@@ -176,7 +120,7 @@ export default function AdminAnalytics() {
       </header>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        {(['today', '7d', '30d', 'month', 'custom'] as PeriodKey[]).map((key) => (
+        {PERIOD_KEYS.map((key) => (
           <button
             key={key}
             onClick={() => setPeriod(key)}

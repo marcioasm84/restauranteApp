@@ -1,22 +1,16 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { BarChart3, LogOut, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import Logo from '../../components/Logo'
+import AdminNav from '../../components/AdminNav'
 import DishImage from '../../components/DishImage'
 import { useMenuStore } from '../../store/useMenuStore'
 import { formatBRL } from '../../lib/format'
-import { clearToken } from '../../lib/auth'
 
 export default function AdminProductList() {
-  const navigate = useNavigate()
   const items = useMenuStore((s) => s.items)
   const deleteMenuItem = useMenuStore((s) => s.deleteMenuItem)
   const [confirmId, setConfirmId] = useState<string | null>(null)
-
-  const handleLogout = () => {
-    clearToken()
-    navigate('/login', { replace: true })
-  }
 
   const handleDelete = (id: string) => {
     if (confirmId === id) {
@@ -27,10 +21,25 @@ export default function AdminProductList() {
     }
   }
 
-  const sorted = [...items].sort((a, b) => a.category.localeCompare(b.category))
+  const categories = useMemo(
+    () => Array.from(new Set(items.map((i) => i.category))).sort((a, b) => a.localeCompare(b)),
+    [items],
+  )
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [kitchenFilter, setKitchenFilter] = useState<'all' | 'kitchen' | 'direct'>('all')
+
+  const sorted = items
+    .filter((i) => !categoryFilter || i.category === categoryFilter)
+    .filter(
+      (i) =>
+        kitchenFilter === 'all' ||
+        (kitchenFilter === 'direct' ? i.needsKitchen === false : i.needsKitchen !== false),
+    )
+    .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
 
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col px-5 py-6 md:px-8 md:py-8">
+      <AdminNav active="cardapio" />
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <Logo size="sm" to={null} />
@@ -38,36 +47,71 @@ export default function AdminProductList() {
             Cardápio — Administração
           </h1>
           <p className="mt-0.5 text-[12.5px] text-ink-soft">
-            {items.length} {items.length === 1 ? 'produto cadastrado' : 'produtos cadastrados'}
+            {sorted.length === items.length
+              ? `${items.length} ${items.length === 1 ? 'produto cadastrado' : 'produtos cadastrados'}`
+              : `${sorted.length} de ${items.length} produtos`}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            to="/admin/analytics"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <BarChart3 size={15} /> Relatórios
-          </Link>
-          <Link
-            to="/admin/equipe"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <Users size={15} /> Equipe
-          </Link>
           <Link
             to="/admin/novo"
             className="flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-white hover:bg-accent/90"
           >
             <Plus size={16} /> Novo produto
           </Link>
-          <button
-            onClick={handleLogout}
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[13px] font-semibold text-ink-soft hover:text-ink"
-          >
-            <LogOut size={15} /> Sair
-          </button>
         </div>
       </header>
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-soft">
+          Categoria
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="rounded-xl border border-border bg-bg px-3 py-2 text-[13px] font-normal text-ink focus:border-accent focus:outline-none"
+          >
+            <option value="">Todas</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-center gap-2" role="group" aria-label="Passa pela cozinha?">
+          {(
+            [
+              ['all', 'Todos'],
+              ['kitchen', 'Passa pela cozinha'],
+              ['direct', 'Sem cozinha'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setKitchenFilter(key)}
+              aria-pressed={kitchenFilter === key}
+              className={`min-h-9 rounded-full border px-3.5 text-[12.5px] font-semibold transition ${
+                kitchenFilter === key
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-border text-ink-soft hover:text-ink'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {(categoryFilter || kitchenFilter !== 'all') && (
+          <button
+            onClick={() => {
+              setCategoryFilter('')
+              setKitchenFilter('all')
+            }}
+            className="text-[12.5px] font-semibold text-ink-soft underline hover:text-ink"
+          >
+            Limpar filtros
+          </button>
+        )}
+      </div>
 
       <div className="flex flex-col gap-2.5">
         {sorted.map((item) => (
@@ -140,9 +184,9 @@ export default function AdminProductList() {
           </div>
         ))}
 
-        {items.length === 0 && (
+        {sorted.length === 0 && (
           <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-ink-soft">
-            Nenhum produto cadastrado ainda.
+            {items.length === 0 ? 'Nenhum produto cadastrado ainda.' : 'Nenhum produto com esses filtros.'}
           </p>
         )}
       </div>
